@@ -18,7 +18,9 @@ function Private({ children }) {
 
 function ScrollTop() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 }
 
@@ -31,9 +33,16 @@ export default function App() {
         <div className="container header-inner">
           <Link to="/" className="brand">
             <span className="logo" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 5l7 7-7 7M19 5l-7 7 7 7M5 12h14" />
+                <circle cx="12" cy="12" r="2.2" fill="#6ff3e1" stroke="#6ff3e1" />
+                <circle cx="5" cy="5" r="1.2" fill="#fff" />
+                <circle cx="19" cy="5" r="1.2" fill="#fff" />
+                <circle cx="5" cy="19" r="1.2" fill="#fff" />
+                <circle cx="19" cy="19" r="1.2" fill="#fff" />
+              </svg>
             </span>
-            UsineData
+            Le Carrefour DQC
           </Link>
           <nav aria-label="Navigation principale" className="nav">
             <NavLink to="/articles">Articles</NavLink>
@@ -67,7 +76,7 @@ export default function App() {
 
       <footer className="footer">
         <div className="container footer-inner">
-          <span>© {new Date().getFullYear()} UsineData</span>
+          <span>© {new Date().getFullYear()} Le Carrefour DQC</span>
           <nav aria-label="Pied de page" className="nav">
             <Link to="/articles">Articles</Link>
             <Link to="/veille">Veille techno</Link>

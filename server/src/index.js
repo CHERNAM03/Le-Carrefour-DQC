@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -6,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { db } from './db.js';
+import { articleInput, JOBS, linkInput } from './validation.js';
 
 const PORT = process.env.PORT || 4000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
@@ -16,9 +18,6 @@ if (isProd && !process.env.JWT_SECRET) {
   process.exit(1);
 }
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
-
-const JOBS = ['data', 'test', 'cyber'];
-const TECHS = ['react', 'node', 'express'];
 
 const app = express();
 app.use(helmet());
@@ -95,16 +94,6 @@ app.post('/api/auth/login', authLimiter, (req, res) => {
 app.get('/api/me', auth(), (req, res) => res.json({ user: publicUser(req.user) }));
 
 // ---------- articles ----------
-function articleInput(body) {
-  const title = str(body.title, 160);
-  const summary = str(body.summary, 400);
-  const text = typeof body.body === 'string' ? body.body.slice(0, 50000) : '';
-  const job = JOBS.includes(body.job) ? body.job : null;
-  const tech = TECHS.includes(body.tech) ? body.tech : null;
-  if (!title || !summary || !text.trim() || !job) return null;
-  return { title, summary, body: text, job, tech };
-}
-
 app.get('/api/articles', auth(false), (req, res) => {
   const { job, tech } = req.query;
   const list = db.articles
@@ -208,20 +197,9 @@ app.get('/api/links', (req, res) => {
 });
 
 app.post('/api/links', auth(), (req, res) => {
-  const title = str(req.body.title, 160);
-  const comment = str(req.body.comment, 400);
-  const tech = TECHS.includes(req.body.tech) ? req.body.tech : null;
-  const job = JOBS.includes(req.body.job) ? req.body.job : null;
-  let url;
-  try {
-    const u = new URL(str(req.body.url, 500));
-    if (!['http:', 'https:'].includes(u.protocol)) throw new Error();
-    url = u.toString();
-  } catch {
-    return res.status(400).json({ error: 'Lien invalide (http ou https).' });
-  }
-  if (!title || !tech || !job) return res.status(400).json({ error: 'Titre, technologie et métier requis.' });
-  const l = { id: db.id(), authorId: req.user.id, title, url, comment, tech, job, createdAt: new Date().toISOString() };
+  const result = linkInput(req.body);
+  if (result.error) return res.status(400).json({ error: result.error });
+  const l = { id: db.id(), authorId: req.user.id, ...result.input, createdAt: new Date().toISOString() };
   db.links.push(l);
   db.save();
   res.status(201).json({ link: linkOut(l) });
@@ -268,4 +246,8 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Erreur serveur.' });
 });
 
-app.listen(PORT, () => console.log(`API UsineData sur http://localhost:${PORT}`));
+export { app };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  app.listen(PORT, () => console.log(`API Le Carrefour DQC sur http://localhost:${PORT}`));
+}

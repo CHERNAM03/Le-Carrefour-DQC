@@ -1,6 +1,6 @@
-# UsineData
+# Le Carrefour DQC
 
-Site de l'association UsineData : data analysts, testeurs logiciels et ingénieurs cybersécurité y partagent
+Site de l'association Le Carrefour DQC : data analysts, testeurs logiciels et ingénieurs cybersécurité y partagent
 retours d'expérience, articles et veille sur React, Node.js et Express.
 
 - `client/` : front React (Vite, React Router)
@@ -23,6 +23,46 @@ npm run dev          # http://localhost:5173
 ```
 
 Le front appelle l'API via le proxy Vite (`/api`), il n'y a rien d'autre à configurer en développement.
+
+## Tests
+
+Les tests utilisent le runner natif `node:test` (aucune dépendance de test supplémentaire).
+
+```bash
+# Tests unitaires et fonctionnels de l'API
+cd server
+npm test
+
+# Test smoke du front et compilation de production
+cd ../client
+npm test
+npm run build
+```
+
+Le test fonctionnel de l'API démarre un serveur local avec une base JSON temporaire, puis vérifie
+l'authentification et le cycle de vie d'un article. Il ne modifie pas `server/data/`.
+
+## GitHub Actions et GitHub Pages
+
+Le workflow `.github/workflows/ci.yml` lance les tests de l'API et du front, puis compile le front à chaque
+pull request vers `main`. Après un push réussi sur `main`, il publie le front sur GitHub Pages.
+
+Pour activer la publication :
+
+1. Héberger l'API sur un service séparé et vérifier qu'il fournit une URL HTTPS publique. GitHub Pages ne peut
+   pas exécuter le serveur Node.js.
+2. Dans **Settings → Pages**, sélectionner **GitHub Actions** comme source de publication.
+3. Dans **Settings → Secrets and variables → Actions → Variables**, créer la variable de dépôt `VITE_API_URL`
+   avec l'origine publique de l'API, sans slash final (ex. `https://api.example.com`).
+4. Sur l'hébergeur de l'API, configurer `CLIENT_ORIGIN=https://chernam03.github.io` et une longue valeur
+   aléatoire pour `JWT_SECRET`. Prévoir aussi un stockage persistant : le système de fichiers du serveur peut
+   être éphémère, et la base JSON actuelle n'est pas adaptée à un hébergement sans disque persistant.
+5. Pousser les changements sur `main`. Après validation des tests, l'interface sera publiée à
+   `https://chernam03.github.io/Le-Carrefour-DQC/`.
+
+Les URL de navigation du front utilisent le format hash sur GitHub Pages afin que les pages internes restent
+accessibles après rechargement. Tant que l'API n'est pas hébergée et que `VITE_API_URL` n'est pas définie,
+les tests s'exécuteront, mais l'étape de déploiement sera explicitement bloquée.
 
 ## Fonctionnement
 
